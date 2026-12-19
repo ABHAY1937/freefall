@@ -402,8 +402,34 @@ fn clean(line: &str) -> String {
     // click(10, 20) / click 10,20 -> click 10 20
     let s = r.call.sub(&s, 0, |c| format!("{} {}", group(c, 1), group(c, 2)));
     // click 10 20 [left] [x2] -> click 10 20 left x2
-    if r.option_line.match_(&s).is_some() && r.bracketed_option.is_search(&s) {
-        return text::squash(&r.bracketed_option.sub(&s, 0, |c| format!(" {} ", group(c, 1))));
+    if let Some(m) = r.option_line.match_(&s)
+        && (s.contains('[') || s.contains(']'))
+    {
+        let expanded = text::squash(&r.bracketed_option.sub(&s, 0, |c| format!(" {} ", group(c, 1))));
+        if !expanded.contains('[') && !expanded.contains(']') {
+            let tokens: Vec<&str> = r.sep.split(&expanded).into_iter().filter(|t| !t.is_empty()).collect();
+            let mouse = lower(group(&m, 0)).contains("mouse");
+            let base = if mouse { 2 } else { 3 };
+            if tokens.len() >= base {
+                let mut buttons = 0;
+                let mut counts = 0;
+                let mut ok = true;
+                for t in &tokens[base..] {
+                    let tl = lower(t);
+                    if ["left", "right", "middle"].contains(&tl.as_str()) {
+                        buttons += 1;
+                    } else if !mouse && r.click_count.is_full(&tl) {
+                        counts += 1;
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok && buttons <= 1 && counts <= 1 {
+                    return expanded;
+                }
+            }
+        }
     }
     s
 }

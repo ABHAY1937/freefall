@@ -63,6 +63,7 @@ def test_options_copied_with_the_prompt_brackets():
         ("click 960 10  [left]", "click 960 10 left"),
         ("click 960 10 [Right] [x2]", "click 960 10 Right x2"),
         ("click 960 10 [left][x2]", "click 960 10 left x2"),
+        ("click 5 5 [left][x2]", "click 5 5 left x2"),
         ("click(960, 10, [middle])", "click 960, 10, middle"),
         ("hold mouse [left]", "hold mouse left"),
         ("release mouse [right]", "release mouse right"),
@@ -80,6 +81,17 @@ def test_brackets_that_name_no_option_are_not_guessed():
     # Typed and spoken text keeps its brackets.
     assert cmd('type "click 5 5 [left]"').args["text"] == "click 5 5 [left]"
     assert cmd('say "[left]"').raw == 'say "[left]"'
+
+
+def test_conflicting_or_leftover_brackets_are_rejected():
+    for line in (
+        "click 5 5 [left][right]",
+        "click 5 5 [x2][x3]",
+        "hold mouse [left][right]",
+        "release mouse [right][side]",
+        "hold mouse [left]over",
+    ):
+        assert isinstance(parse_line(line), Rejected), line
 
 
 def test_prose_is_ignored():

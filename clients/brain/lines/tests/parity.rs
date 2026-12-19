@@ -312,6 +312,7 @@ fn options_copied_with_the_prompt_brackets() {
         ("click 960 10  [left]", "click 960 10 left"),
         ("click 960 10 [Right] [x2]", "click 960 10 Right x2"),
         ("click 960 10 [left][x2]", "click 960 10 left x2"),
+        ("click 5 5 [left][x2]", "click 5 5 left x2"),
         ("click(960, 10, [middle])", "click 960, 10, middle"),
         ("hold mouse [left]", "hold mouse left"),
         ("release mouse [right]", "release mouse right"),
@@ -333,4 +334,20 @@ fn options_copied_with_the_prompt_brackets() {
         project(parse(r#"type "click 5 5 [left]""#), None)["args"]["text"],
         "click 5 5 [left]"
     );
+}
+
+/// Same cases as `test_conflicting_or_leftover_brackets_are_rejected` in
+/// tests/test_commands.py.
+#[test]
+fn conflicting_or_leftover_brackets_are_rejected() {
+    let parse = |line: &str| parse_line(line, None, None, 0, None, false);
+    for line in [
+        "click 5 5 [left][right]",
+        "click 5 5 [x2][x3]",
+        "hold mouse [left][right]",
+        "release mouse [right][side]",
+        "hold mouse [left]over",
+    ] {
+        assert_eq!(project(parse(line), None)["rejected"], true, "{line}");
+    }
 }
